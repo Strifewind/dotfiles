@@ -15,7 +15,8 @@
 #
 # Also blocked: private / tailnet IPs, *.ts.net, *.lan, email addresses other than
 # GitHub noreply and example domains, and commits authored with any identity other
-# than the one in .git-public-identity.
+# than the one in .git-public-identity. A separately configured historyEmail
+# is accepted only when checking existing history, not for new commits.
 #
 # LEAKCHECK_QUIET=1 hides the matched text (CI logs on a public repo are public).
 # Bypass a single false positive deliberately with: git commit --no-verify
@@ -134,8 +135,18 @@ case "$mode" in
         scan_stdin "history" < <(git -C "$root" log --all --format='%an <%ae>%n%cn <%ce>%n%B' 2>/dev/null)
         if want=$(public_identity); then
             want_email=$(printf '%s' "$want" | cut -f2)
+            if history_email=$(git config -f "$root/.git-public-identity" --get user.historyEmail); then
+                :
+            else
+                status=$?
+                if [ "$status" -ne 1 ]; then
+                    echo "leakcheck: cannot read historyEmail from .git-public-identity" >&2
+                    fail=1
+                fi
+            fi
             git -C "$root" log --all --format='%ae%n%ce' 2>/dev/null | sort -u | while IFS= read -r e; do
                 [ -z "$e" ] || [ "$e" = "$want_email" ] || [ "$e" = "noreply@github.com" ] \
+                    || { [ -n "$history_email" ] && [ "$e" = "$history_email" ]; } \
                     || { printf 'BLOCKED  history  [identity]  %s\n' "$([ "$QUIET" = 1 ] && echo '(hidden)' || echo "$e")"; exit 3; }
             done || fail=1
         fi
