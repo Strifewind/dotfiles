@@ -21,8 +21,8 @@ jobs:
           LEAKCHECK_QUIET: "1"
         run: |
           if [ -z "$DENYLIST" ]; then
-            echo "::warning::DOTFILES_DENYLIST secret is not set - only generic patterns are checked"
-            DENYLIST="__denylist_not_configured__"
+            echo "::error::DOTFILES_DENYLIST secret is unavailable; refusing to run without the denylist"
+            exit 1
           fi
           printf '%s\n' "$DENYLIST" > "$RUNNER_TEMP/denylist.txt"
           DOTFILES_DENYLIST="$RUNNER_TEMP/denylist.txt" .githooks/leakcheck --all
