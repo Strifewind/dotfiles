@@ -77,6 +77,15 @@ class LeakcheckIdentityTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("commit author would be", result.stderr)
 
+    def test_primary_identity_is_allowed_for_new_commits(self):
+        result = self.check_hook("--staged")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+
+    def test_alternate_committer_email_is_not_allowed_for_new_commits(self):
+        result = self.check_hook("--staged", {**self.env, "GIT_COMMITTER_EMAIL": HISTORY})
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("commit committer would be", result.stderr)
+
     def test_missing_optional_alternate_does_not_allow_it(self):
         self.git("config", "-f", ".git-public-identity", "--unset", "user.historyEmail")
         self.commit_with_email(HISTORY)

@@ -92,23 +92,27 @@ public_identity() {   # prints "name<TAB>email" from .git-public-identity, if pr
     printf '%s\t%s\n' "$(git config -f "$f" user.name)" "$(git config -f "$f" user.email)"
 }
 
-check_author() {   # the identity about to be used for a commit
-    local want got
+check_identity() {   # the identities about to be used for a commit
+    local want got ident role
     want=$(public_identity) || return 0
-    got=$(git var GIT_AUTHOR_IDENT | sed -E 's/^(.*) <([^>]*)>.*/\1\t\2/')
-    if [ "$got" != "$want" ]; then
-        echo "BLOCKED  commit author would be: $(printf '%s' "$got" | tr '\t' ' ')" >&2
-        echo "         this public repo only accepts: $(printf '%s' "$want" | tr '\t' ' ')" >&2
-        echo "         fix with:  dots fix   (sets the repo-local identity)" >&2
-        fail=1
-    fi
+    for ident in GIT_AUTHOR_IDENT GIT_COMMITTER_IDENT; do
+        role=author
+        [ "$ident" = GIT_COMMITTER_IDENT ] && role=committer
+        got=$(git var "$ident" | sed -E 's/^(.*) <([^>]*)>.*/\1\t\2/')
+        if [ "$got" != "$want" ]; then
+            echo "BLOCKED  commit $role would be: $(printf '%s' "$got" | tr '\t' ' ')" >&2
+            echo "         this public repo only accepts: $(printf '%s' "$want" | tr '\t' ' ')" >&2
+            echo "         fix with:  dots fix   (sets the repo-local identity)" >&2
+            fail=1
+        fi
+    done
 }
 
 is_binary() { grep -qI . "$1" 2>/dev/null && return 1 || { [ -s "$1" ] && return 0 || return 1; }; }
 
 case "$mode" in
     --staged)
-        check_author
+        check_identity
         while IFS= read -r -d '' f; do
             tmp=$(mktemp)
             git show ":$f" > "$tmp" 2>/dev/null
