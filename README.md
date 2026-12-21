@@ -27,4 +27,6 @@ After install, `dots help` lists the day-to-day commands.
 `.githooks/leakcheck` runs on every commit (pre-commit and commit-msg) and in CI. It
 blocks private addresses, internal hostnames, email addresses and commits made with
 anything but the identity in `.git-public-identity`. Personal material belongs in a
-separate private repository, not here.
+separate private repository, not here. An optional `historyEmail` in that file permits
+one additional exact email address in existing history; new commits still require the
+primary identity.

@@ -13,14 +13,16 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+      - name: Test identity guard
+        run: python3 -m unittest discover -s tools/tests -p 'test_leakcheck.py'
       - name: Names, private addresses, identity
         env:
           DENYLIST: ${{ secrets.DOTFILES_DENYLIST }}
           LEAKCHECK_QUIET: "1"
         run: |
           if [ -z "$DENYLIST" ]; then
-            echo "::warning::DOTFILES_DENYLIST secret is not set - only generic patterns are checked"
-            DENYLIST="__denylist_not_configured__"
+            echo "::error::DOTFILES_DENYLIST secret is unavailable; refusing to run without the denylist"
+            exit 1
           fi
           printf '%s\n' "$DENYLIST" > "$RUNNER_TEMP/denylist.txt"
           DOTFILES_DENYLIST="$RUNNER_TEMP/denylist.txt" .githooks/leakcheck --all
