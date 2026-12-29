@@ -10,6 +10,12 @@
 {{- if ne $profile "workstation" -}}
 {{-   $autoattach = promptBoolOnce . "tmux_autoattach" "tmux_autoattach" (eq $profile "server") -}}
 {{- end -}}
+{{- $emacsBuild := "snap" -}}
+{{- if eq $profile "server" -}}
+{{-   $emacsBuilds := list "snap" "debian" -}}
+{{-   $emacsBuild = promptChoiceOnce . "emacs_build" "emacs_build" $emacsBuilds "snap" -}}
+{{-   if not (has $emacsBuild $emacsBuilds) }}{{ fail (printf "emacs_build %q must be one of %v" $emacsBuild $emacsBuilds) }}{{ end -}}
+{{- end -}}
 {{- $name := promptStringOnce . "git_name" "git_name" -}}
 {{- $email := promptStringOnce . "git_email" "git_email" -}}
 mode = "symlink"
@@ -18,5 +24,6 @@ mode = "symlink"
     machine = {{ $machine | quote }}
     profile = {{ $profile | quote }}
     tmux_autoattach = {{ $autoattach }}
+    emacs_build = {{ $emacsBuild | quote }}
     git_name = {{ $name | quote }}
     git_email = {{ $email | quote }}
